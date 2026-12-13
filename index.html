@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jejak Belanja</title>
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Belanja">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --bg:#f4f5f7; --card:#fff; --text:#1f2937; --muted:#6b7280; --primary:#4f46e5; --bahaya:#dc2626; --hijau:#059669; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text);
+           padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 22px; margin: 8px 0 16px; }
+    .card { background:var(--card); border-radius:16px; padding:16px; margin-bottom:16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
+    input, select { width:100%; padding:12px; font-size:16px; border:1px solid #e5e7eb;
+                    border-radius:10px; background:#fff; }
+    input[type=color] { height:46px; padding:4px; }
+    button { width:100%; margin-top:12px; padding:14px; font-size:16px; font-weight:600;
+             color:#fff; background:var(--primary); border:0; border-radius:12px; }
+    button:disabled { opacity:.6; }
+    button.bahaya { background:var(--bahaya); }
+    button.sekunder { background:#e5e7eb; color:#374151; }
+    #mesej, #eMesej, #kMesej, #kMesejTambah, #uMesej, #sMesej { margin:10px 0 0; font-size:14px; min-height:18px; }
+    .item { display:flex; justify-content:space-between; align-items:center;
+            padding:10px 0; border-bottom:1px solid #f0f0f0; }
+    .item:last-child { border-bottom:0; }
+    .item small { color:var(--muted); display:block; }
+    .amt { font-weight:600; }
+    .masuk { color:var(--hijau); }
+    .klik { cursor:pointer; }
+    .klik:active { background:#f9fafb; }
+    .arkib { opacity:.55; }
+    .swatch { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:8px; }
+    .nota { font-size:12px; color:var(--muted); margin:8px 0 0; }
+    .banner { background:#ecfdf5; color:#065f46; padding:10px 12px; border-radius:12px;
+              font-size:14px; margin-bottom:12px; display:none; }
+
+    /* Tab */
+    .tabs { display:flex; gap:6px; margin-bottom:16px; }
+    .tab { margin:0; padding:8px 2px; font-size:18px; line-height:1.2; background:#e5e7eb; color:#374151;
+           display:flex; flex-direction:column; align-items:center; gap:2px; }
+    .tab span { font-size:11px; font-weight:600; }
+    .tab.aktif { background:var(--primary); color:#fff; }
+
+    /* Suis Belanja / Pendapatan */
+    .seg { display:flex; gap:4px; background:#e5e7eb; border-radius:14px; padding:4px; margin-bottom:16px; }
+    .seg button { margin:0; padding:10px; font-size:14px; background:transparent; color:#374151; border-radius:10px; }
+    .seg button.aktif { background:#fff; color:#111827; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+
+    /* Susun atur */
+    .grid2 { display:grid; gap:16px; }
+    @media (min-width: 900px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+    .filter { display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:16px; }
+
+    /* Dashboard */
+    .stats { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:12px; }
+    .stat { background:var(--card); border-radius:14px; padding:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+    .stat small { color:var(--muted); display:block; font-size:12px; margin-bottom:4px; }
+    .stat b { font-size:16px; }
+    .chartbox { position:relative; height:260px; margin-top:8px; }
+
+    /* Bajet */
+    .bj { margin-top:14px; }
+    .bj-top { display:flex; justify-content:space-between; gap:8px; font-size:14px; margin-bottom:6px; }
+    .bar { height:8px; background:#e5e7eb; border-radius:99px; overflow:hidden; }
+    .bar i { display:block; height:100%; border-radius:99px; }
+    .bj small { color:var(--muted); display:block; margin-top:4px; font-size:12px; }
+    .bj.jumlah { padding-bottom:14px; border-bottom:1px solid #f0f0f0; font-weight:600; }
+
+    /* Modal */
+    .modal { position:fixed; inset:0; background:rgba(0,0,0,.4); display:none;
+             align-items:flex-end; justify-content:center; z-index:10; }
+    .sheet { background:#fff; width:100%; max-width:480px; border-radius:20px 20px 0 0;
+             padding:16px; max-height:92vh; overflow:auto; }
+    @media (min-width: 600px) { .modal { align-items:center; } .sheet { border-radius:20px; } }
+    #setup { z-index:20; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Jejak Belanja</h1>
+    <div class="banner" id="banner"></div>
+
+    <div class="tabs">
+      <button class="tab aktif" id="tab-tambah" onclick="tukarTab('tambah')">➕<span>Tambah</span></button>
+      <button class="tab" id="tab-rekod" onclick="tukarTab('rekod')">📋<span>Rekod</span></button>
+      <button class="tab" id="tab-dash" onclick="tukarTab('dash')">📊<span>Dashboard</span></button>
+      <button class="tab" id="tab-kat" onclick="tukarTab('kat')">⚙️<span>Tetapan</span></button>
+    </div>
+
+    <div class="seg" id="seg">
+      <button class="aktif" id="seg-belanja" onclick="setJenis('belanja')">💸 Belanja</button>
+      <button id="seg-pendapatan" onclick="setJenis('pendapatan')">💰 Pendapatan</button>
+    </div>
+
+    <!-- TAB TAMBAH -->
+    <div id="view-tambah">
+      <div class="grid2">
+        <div class="card">
+          <label>Tarikh</label>
+          <input type="date" id="tarikh">
+          <label id="lKat">Kategori</label>
+          <select id="kategori"></select>
+          <label>Jumlah (RM)</label>
+          <input type="number" id="jumlah" step="0.01" inputmode="decimal" placeholder="0.00">
+          <label id="lKaedah">Kaedah bayaran</label>
+          <select id="kaedah"></select>
+          <label>Nota (pilihan)</label>
+          <input type="text" id="nota" placeholder="cth: nasi lemak">
+          <button id="simpan">Simpan belanja</button>
+          <p id="mesej"></p>
+        </div>
+        <div class="card">
+          <strong id="tTerkini">Belanja terkini</strong>
+          <div id="senarai"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB REKOD -->
+    <div id="view-rekod" style="display:none">
+      <div class="card">
+        <label style="margin-top:0">Tempoh</label>
+        <select id="rMod" onchange="tukarMod()">
+          <option value="bulan">Ikut bulan</option>
+          <option value="tahun">Ikut tahun</option>
+          <option value="semua">Semua rekod</option>
+          <option value="julat">Julat tarikh</option>
+        </select>
+        <div class="filter" id="rBlnTh" style="margin:12px 0 0">
+          <select id="rBulan" onchange="muatRekod()"></select>
+          <input type="number" id="rTahun" onchange="muatRekod()">
+        </div>
+        <div class="filter" id="rJulatBox" style="display:none; margin:12px 0 0">
+          <div><label style="margin-top:0">Dari</label><input type="date" id="rDari" onchange="muatRekod()"></div>
+          <div><label style="margin-top:0">Hingga</label><input type="date" id="rHingga" onchange="muatRekod()"></div>
+        </div>
+        <input type="search" id="rCari" oninput="terapTapis()" placeholder="🔍 Cari nota, kategori, jumlah..." style="margin-top:12px">
+        <div class="filter" style="margin:12px 0 0">
+          <select id="rKat" onchange="terapTapis()"></select>
+          <select id="rSusun" onchange="terapTapis()">
+            <option value="baru">Terbaru dahulu</option>
+            <option value="lama">Terlama dahulu</option>
+            <option value="tinggi">Jumlah tertinggi</option>
+            <option value="rendah">Jumlah terendah</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
+          <strong id="rTajuk">Rekod</strong>
+          <span id="rJumlah" class="amt"></span>
+        </div>
+        <div id="rSenarai"></div>
+      </div>
+    </div>
+
+    <!-- TAB DASHBOARD -->
+    <div id="view-dash" style="display:none">
+      <div class="filter">
+        <select id="dBulan" onchange="muatDashboard()"></select>
+        <input type="number" id="dTahun" onchange="muatDashboard()">
+      </div>
+      <div class="stats">
+        <div class="stat"><small>Belanja hari ini</small><b id="sHari">-</b></div>
+        <div class="stat"><small>Belanja bulan ini</small><b id="sBulan">-</b></div>
+        <div class="stat"><small>Belanja tahun ini</small><b id="sTahun">-</b></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><small>Pendapatan bulan ini</small><b id="iBulan" class="masuk">-</b></div>
+        <div class="stat"><small>Baki bulan ini</small><b id="bBulan">-</b></div>
+        <div class="stat"><small>Baki tahun ini</small><b id="bTahun">-</b></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <strong>Belanja ikut kategori</strong>
+          <div class="chartbox"><canvas id="cKat"></canvas></div>
+        </div>
+        <div class="card">
+          <strong>Pendapatan vs belanja</strong>
+          <div class="chartbox"><canvas id="cBulan"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <strong id="bjTajuk">Bajet</strong>
+        <div id="bjIsi"></div>
+      </div>
+    </div>
+
+    <!-- TAB TETAPAN (kategori + item berulang + sambungan) -->
+    <div id="view-kat" style="display:none">
+      <div class="grid2">
+        <div class="card">
+          <strong>Tambah kategori belanja</strong>
+          <label>Nama</label>
+          <input type="text" id="nNama" maxlength="30" placeholder="cth: Pendidikan">
+          <div class="filter" style="margin:0">
+            <div><label>Ikon (emoji)</label><input type="text" id="nIkon" maxlength="8" placeholder="📚"></div>
+            <div><label>Warna</label><input type="color" id="nWarna" value="#4f46e5"></div>
+          </div>
+          <button id="kTambah">Tambah kategori</button>
+          <p id="kMesejTambah"></p>
+        </div>
+        <div class="card">
+          <strong>Senarai kategori belanja</strong>
+          <div id="kSenarai"></div>
+          <p class="nota">Ketik kategori untuk ubah nama, ikon, warna atau tetapkan bajet bulanan. Sumber pendapatan diubah terus dalam tab <b>IncomeSources</b> di Google Sheet.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>Item berulang (setiap bulan)</strong>
+        <p class="nota">Sewa, bil, langganan atau gaji yang sama setiap bulan. Rekod dijana sendiri pada tarikhnya apabila app dibuka. Anda masih boleh edit jumlah sebenar dalam tab Rekod.</p>
+        <div id="uSenarai"></div>
+        <button id="uTambah">+ Tambah item berulang</button>
+      </div>
+
+      <div class="card">
+        <strong>Sambungan ke Google Sheet</strong>
+        <p class="nota">Data anda kekal dalam Google Sheet anda sendiri. URL dan kunci hanya disimpan dalam peranti ini.</p>
+        <button class="sekunder" id="sTukar">Tukar URL atau kunci</button>
+        <button class="bahaya" id="sPutus">Putuskan sambungan peranti ini</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKRIN SAMBUNGAN (kali pertama) -->
+  <div class="modal" id="setup">
+    <div class="sheet">
+      <strong>Sambung ke Google Sheet</strong>
+      <p class="nota">Masukkan URL API (daripada Apps Script, berakhir /exec) dan kunci rahsia anda. Kunci disimpan dalam peranti ini sahaja.</p>
+      <label>URL API</label>
+      <input type="url" id="sUrl" placeholder="https://script.google.com/macros/s/.../exec" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label>Kunci rahsia</label>
+      <input type="password" id="sKunci" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">
+      <button id="sSimpan">Sambung</button>
+      <button class="sekunder" id="sBatal" style="display:none">Batal</button>
+      <p id="sMesej"></p>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT REKOD -->
+  <div class="modal" id="modal">
+    <div class="sheet">
+      <strong id="eTajuk">Edit rekod</strong>
+      <label>Tarikh</label>
+      <input type="date" id="eTarikh">
+      <label id="lEKat">Kategori</label>
+      <select id="eKategori"></select>
+      <label>Jumlah (RM)</label>
+      <input type="number" id="eJumlah" step="0.01" inputmode="decimal">
+      <label id="lEKaedah">Kaedah bayaran</label>
+      <select id="eKaedah"></select>
+      <label>Nota</label>
+      <input type="text" id="eNota">
+      <button id="eSimpan">Simpan perubahan</button>
+      <button id="ePadam" class="bahaya">Padam</button>
+      <button class="sekunder" onclick="tutupModal()">Batal</button>
+      <p id="eMesej"></p>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT KATEGORI -->
+  <div class="modal" id="modalKat">
+    <div class="sheet">
+      <strong>Edit kategori</strong>
+      <label>Nama</label>
+      <input type="text" id="kNama" maxlength="30">
+      <div class="filter" style="margin:0">
+        <div><label>Ikon (emoji)</label><input type="text" id="kIkon" maxlength="8"></div>
+        <div><label>Warna</label><input type="color" id="kWarna"></div>
+      </div>
+      <label>Bajet bulanan (RM). Kosongkan jika tiada</label>
+      <input type="number" id="kBajet" step="0.01" min="0" inputmode="decimal" placeholder="cth: 500">
+      <button id="kSimpan">Simpan perubahan</button>
+      <button id="kArkib" class="sekunder"></button>
+      <button id="kPadam" class="bahaya">Padam kategori</button>
+      <button class="sekunder" onclick="tutupModalKat()">Batal</button>
+      <p id="kMesej"></p>
+    </div>
+  </div>
+
+  <!-- MODAL ITEM BERULANG -->
+  <div class="modal" id="modalUlang">
+    <div class="sheet">
+      <strong id="uTajuk">Item berulang</strong>
+      <label>Jenis</label>
+      <select id="uJenis" onchange="isiUlang()">
+        <option value="belanja">💸 Belanja</option>
+        <option value="pendapatan">💰 Pendapatan</option>
+      </select>
+      <label id="luKat">Kategori</label>
+      <select id="uKat"></select>
+      <label>Jumlah (RM)</label>
+      <input type="number" id="uJumlah" step="0.01" inputmode="decimal" placeholder="0.00">
+      <label>Hari setiap bulan (1-31)</label>
+      <input type="number" id="uHari" min="1" max="31" inputmode="numeric">
+      <p class="nota">Bulan yang kurang hari (contohnya Februari) akan guna hari terakhir bulan itu.</p>
+      <label id="luKaedah">Kaedah bayaran</label>
+      <select id="uKaedah"></select>
+      <label>Nota (pilihan)</label>
+      <input type="text" id="uNota" placeholder="cth: sewa rumah">
+      <button id="uSimpan">Simpan</button>
+      <button id="uJeda" class="sekunder"></button>
+      <button id="uPadam" class="bahaya">Padam item berulang</button>
+      <button class="sekunder" onclick="tutupModalUlang()">Batal</button>
+      <p id="uMesej"></p>
+    </div>
+  </div>
+
+  <!-- PEMBUNGKUS: menggantikan google.script.run dengan panggilan fetch ke API Apps Script -->
+  <script>
+    (function () {
+      const KEY_CFG = 'jb_cfg';
+
+      function baca() {
+        try { return JSON.parse(localStorage.getItem(KEY_CFG)) || null; } catch (e) { return null; }
+      }
+      window.jbConfig = baca;
+      window.jbSimpan = function (url, key) { localStorage.setItem(KEY_CFG, JSON.stringify({ url: url, key: key })); };
+      window.jbPadam = function () { localStorage.removeItem(KEY_CFG); };
+
+      async function panggil(fn, args) {
+        const cfg = baca();
+        if (!cfg) { const e = new Error('Tidak dibenarkan'); e.tidakDibenarkan = true; throw e; }
+        let res;
+        try {
+          res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ key: cfg.key, fn: fn, args: args }) });
+        } catch (e) {
+          throw new Error('Tiada sambungan internet atau URL API tidak sah');
+        }
+        let j;
+        try { j = await res.json(); } catch (e) { throw new Error('Jawapan API tidak sah. Semak URL dan akses "Anyone".'); }
+        if (!j.ok) {
+          const e = new Error(j.error || 'Ralat tidak diketahui');
+          e.tidakDibenarkan = j.error === 'Tidak dibenarkan';
+          throw e;
+        }
+        return j.data;
+      }
+
+      function bina(ok, gagal) {
+        return new Proxy({}, {
+          get: function (_, nama) {
+            if (nama === 'withSuccessHandler') return function (fn) { return bina(fn, gagal); };
+            if (nama === 'withFailureHandler') return function (fn) { return bina(ok, fn); };
+            return function () {
+              const args = Array.prototype.slice.call(arguments);
+              panggil(nama, args).then(
+                function (data) { if (ok) ok(data); },
+                function (err) {
+                  if (err.tidakDibenarkan) {
+                    const s = document.getElementById('setup');
+                    if (s && s.style.display !== 'flex' && window.jbSetup) window.jbSetup('Kunci tidak betul atau sudah ditukar. Masukkan semula.');
+                    return;
+                  }
+                  if (gagal) gagal(err); else console.error(err);
+                }
+              );
+            };
+          }
+        });
+      }
+
+      window.google = { script: { run: bina(null, null) } };
+    })();
+  </script>
+
+  <script>
+    const BULAN = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+    const KAEDAH = { belanja: ['Tunai','Kad','E-wallet','Online banking'], pendapatan: ['Bank','Tunai','E-wallet'] };
+    // Nama fungsi backend bagi setiap jenis
+    const API = {
+      belanja:    { tambah:'addExpense', terkini:'getRecent',       julat:'getExpensesRange', kemas:'updateExpense', padam:'deleteExpense' },
+      pendapatan: { tambah:'addIncome',  terkini:'getRecentIncome', julat:'getIncomeRange',   kemas:'updateIncome',  padam:'deleteIncome' }
+    };
+    const HAD_PAPAR = 200;
+
+    let jenis = 'belanja';
+    let semuaKat = [], kategoriMap = {}, bajetMap = {};
+    let semuaSumber = [], sumberMap = {};
+    let chartKat = null, chartBulan = null;
+    let rekodCache = [], rekodTapis = [], rekodJenis = 'belanja', rekodLabel = '', rekodHad = HAD_PAPAR;
+    let editId = null, editJ = 'belanja', padamSedia = false;
+    let editKat = null, padamKatSedia = false;
+    let ulangCache = [], editU = null, padamUSedia = false;
+    let putusSedia = false;
+
+    function $(id) { return document.getElementById(id); }
+    function hariIni() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function rm(n) {
+      return 'RM ' + Number(n).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function rmBertanda(n) { // boleh negatif
+      n = Math.round(Number(n) * 100) / 100;
+      return (n < 0 ? '− ' : '') + rm(Math.abs(n));
+    }
+    function bulat2(n) { return Math.round(Number(n) * 100) / 100; }
+    function isiPilihan(sel, senarai) {
+      sel.innerHTML = '';
+      senarai.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v.value; o.textContent = v.label;
+        sel.appendChild(o);
+      });
+    }
+    function ralat(el, err) { el.style.color = '#dc2626'; el.textContent = 'Ralat: ' + err.message; }
+    function lamanKaedah(j) { return KAEDAH[j].map(k => ({ value: k, label: k })); }
+    // pastikan nilai sedia ada tetap muncul dalam dropdown (elak tersalah tukar semasa edit)
+    function jikaTiada(pilihan, nilai, label) {
+      if (nilai && !pilihan.some(p => p.value === nilai)) pilihan.push({ value: nilai, label: label || nilai });
+      return pilihan;
+    }
+    function tunjukBanner(teks) {
+      const b = $('banner');
+      b.textContent = teks; b.style.display = 'block';
+      setTimeout(() => { b.style.display = 'none'; }, 6000);
+    }
+
+    // ---------- Sambungan (URL API + kunci) ----------
+    function jbSetup(mesej) {
+      const cfg = jbConfig() || {};
+      $('sUrl').value = cfg.url || '';
+      $('sKunci').value = '';
+      $('sBatal').style.display = cfg.url ? 'block' : 'none';
+      $('sSimpan').disabled = false;
+      $('sMesej').style.color = '#dc2626';
+      $('sMesej').textContent = mesej || '';
+      $('setup').style.display = 'flex';
+    }
+
+    $('sBatal').addEventListener('click', () => { $('setup').style.display = 'none'; });
+
+    $('sSimpan').addEventListener('click', async () => {
+      const url = $('sUrl').value.trim(), key = $('sKunci').value.trim(), m = $('sMesej');
+      if (!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(url)) {
+        ralat(m, new Error('URL mesti bermula https://script.google.com/ dan berakhir /exec'));
+        return;
+      }
+      if (key.length < 20) { ralat(m, new Error('Kunci terlalu pendek.')); return; }
+      $('sSimpan').disabled = true;
+      m.style.color = '#6b7280'; m.textContent = 'Menguji sambungan...';
+      try {
+        const res = await fetch(url, { method: 'POST', body: JSON.stringify({ key: key, fn: 'ping', args: [] }) });
+        const j = await res.json();
+        if (!j.ok) throw new Error(j.error || 'Gagal');
+        jbSimpan(url, key);
+        location.reload();
+      } catch (err) {
+        $('sSimpan').disabled = false;
+        ralat(m, new Error(err.message === 'Tidak dibenarkan'
+          ? 'Kunci tidak betul.'
+          : 'Tidak dapat sambung (' + err.message + '). Semak URL dan pastikan akses ialah "Anyone".'));
+      }
+    });
+
+    $('sTukar').addEventListener('click', () => jbSetup(''));
+    $('sPutus').addEventListener('click', () => {
+      if (!putusSedia) {
+        putusSedia = true;
+        $('sPutus').textContent = 'Tekan sekali lagi untuk sahkan';
+        return;
+      }
+      jbPadam();
+      location.reload();
+    });
+
+    // ---------- Tab ----------
+    function tukarTab(nama) {
+      ['tambah', 'rekod', 'dash', 'kat'].forEach(t => {
+        $('view-' + t).style.display = t === nama ? 'block' : 'none';
+        $('tab-' + t).classList.toggle('aktif', t === nama);
+      });
+      $('seg').style.display = (nama === 'tambah' || nama === 'rekod') ? 'flex' : 'none';
+      if (nama === 'rekod') muatRekod();
+      if (nama === 'dash') muatDashboard();
+    }
+
+    // ---------- Suis Belanja / Pendapatan ----------
+    function pilihanKat(termasuk) {
+      const p = semuaKat.filter(k => k.aktif || k.nama === termasuk).map(k => ({ value: k.nama, label: k.ikon + ' ' + k.nama }));
+      return jikaTiada(p, termasuk, '• ' + termasuk);
+    }
+    function pilihanSumber(termasuk) {
+      const p = semuaSumber.map(s => ({ value: s.nama, label: s.ikon + ' ' + s.nama }));
+      return jikaTiada(p, termasuk, '• ' + termasuk);
+    }
+    function pilihanJenis(j, termasuk) { return j === 'belanja' ? pilihanKat(termasuk) : pilihanSumber(termasuk); }
+
+    function isiBorang() {
+      const lama = $('kategori').value;
+      const p = pilihanJenis(jenis);
+      if (!p.length) p.push({ value: '', label: jenis === 'belanja' ? '(tiada kategori)' : '(tiada sumber - jalankan setupIncome)' });
+      isiPilihan($('kategori'), p);
+      if (lama && p.some(x => x.value === lama)) $('kategori').value = lama;
+    }
+
+    function terapJenis() {
+      const b = jenis === 'belanja';
+      $('seg-belanja').classList.toggle('aktif', b);
+      $('seg-pendapatan').classList.toggle('aktif', !b);
+      $('lKat').textContent = b ? 'Kategori' : 'Sumber pendapatan';
+      $('lKaedah').textContent = b ? 'Kaedah bayaran' : 'Diterima melalui';
+      $('simpan').textContent = b ? 'Simpan belanja' : 'Simpan pendapatan';
+      $('simpan').style.background = b ? '' : '#059669';
+      $('tTerkini').textContent = b ? 'Belanja terkini' : 'Pendapatan terkini';
+      $('nota').placeholder = b ? 'cth: nasi lemak' : 'cth: gaji Disember';
+      isiPilihan($('kaedah'), lamanKaedah(jenis));
+      isiBorang();
+      $('mesej').textContent = '';
+    }
+
+    function setJenis(j) {
+      if (j === jenis) return;
+      jenis = j;
+      $('rCari').value = '';
+      terapJenis();
+      muatSenarai();
+      if ($('view-rekod').style.display !== 'none') muatRekod();
+    }
+
+    // ---------- Kategori belanja, bajet & sumber pendapatan ----------
+    function muatKategori(selepas) {
+      const selesai = b => {
+        bajetMap = b || {};
+        isiBorang();
+        renderKategori();
+        if (selepas) selepas();
+      };
+      google.script.run.withSuccessHandler(list => {
+        semuaKat = list; kategoriMap = {};
+        list.forEach(k => { kategoriMap[k.nama] = k; });
+        google.script.run.withSuccessHandler(selesai).withFailureHandler(() => selesai({})).getBudgets();
+      }).withFailureHandler(err => alert('Ralat memuat kategori: ' + err.message))
+        .getCategories();
+    }
+
+    function muatSumber(selepas) {
+      const siap = list => {
+        semuaSumber = list || []; sumberMap = {};
+        semuaSumber.forEach(s => { sumberMap[s.nama] = s; });
+        isiBorang();
+        if (selepas) selepas();
+      };
+      google.script.run.withSuccessHandler(siap).withFailureHandler(() => siap([])).getIncomeSources();
+    }
+
+    function renderKategori() {
+      $('kSenarai').innerHTML = semuaKat.length ? semuaKat.map((k, i) =>
+        '<div class="item klik' + (k.aktif ? '' : ' arkib') + '" onclick="bukaKategori(' + i + ')">' +
+        '<div><span class="swatch" style="background:' + esc(k.warna) + '"></span>' + esc(k.ikon) + ' ' + esc(k.nama) +
+        (k.aktif ? '' : ' <small>(diarkib)</small>') +
+        (bajetMap[k.nama] > 0 ? '<small>Bajet ' + rm(bajetMap[k.nama]) + ' / bulan</small>' : '') +
+        '</div><span style="color:#9ca3af">›</span></div>'
+      ).join('') : '<p style="color:#6b7280">Belum ada kategori.</p>';
+    }
+
+    $('kTambah').addEventListener('click', () => {
+      const btn = $('kTambah'), mesej = $('kMesejTambah');
+      const data = { nama: $('nNama').value, ikon: $('nIkon').value, warna: $('nWarna').value };
+      if (!data.nama.trim()) { ralat(mesej, new Error('Sila isi nama kategori.')); return; }
+      btn.disabled = true; mesej.style.color = '#6b7280'; mesej.textContent = 'Menyimpan...';
+      google.script.run
+        .withSuccessHandler(() => {
+          btn.disabled = false;
+          mesej.style.color = '#059669'; mesej.textContent = 'Kategori ditambah ✓';
+          $('nNama').value = ''; $('nIkon').value = '';
+          muatKategori();
+        })
+        .withFailureHandler(err => { btn.disabled = false; ralat(mesej, err); })
+        .addCategory(data);
+    });
+
+    function bukaKategori(i) {
+      const k = semuaKat[i];
+      editKat = k.nama; padamKatSedia = false;
+      $('kNama').value = k.nama;
+      $('kIkon').value = k.ikon;
+      $('kWarna').value = /^#[0-9a-fA-F]{6}$/.test(k.warna) ? k.warna : '#6b7280';
+      $('kBajet').value = bajetMap[k.nama] > 0 ? bajetMap[k.nama] : '';
+      $('kArkib').textContent = k.aktif ? 'Arkibkan (sembunyi dari borang)' : 'Aktifkan semula';
+      $('kArkib').dataset.aktif = k.aktif ? '1' : '0';
+      $('kPadam').textContent = 'Padam kategori';
+      $('kMesej').textContent = '';
+      $('modalKat').style.display = 'flex';
+    }
+    function tutupModalKat() { $('modalKat').style.display = 'none'; editKat = null; }
+    function selepasUbahKat() { tutupModalKat(); muatKategori(() => { muatSenarai(); muatUlang(); }); muatRekod(); }
+
+    $('kSimpan').addEventListener('click', () => {
+      const data = { nama: $('kNama').value.trim(), ikon: $('kIkon').value, warna: $('kWarna').value };
+      const bajet = $('kBajet').value;
+      if (!data.nama) { ralat($('kMesej'), new Error('Sila isi nama kategori.')); return; }
+      if (bajet !== '' && !(Number(bajet) >= 0)) { ralat($('kMesej'), new Error('Bajet tidak sah.')); return; }
+      $('kMesej').style.color = '#6b7280'; $('kMesej').textContent = 'Menyimpan...';
+      google.script.run
+        .withSuccessHandler(() => {
+          google.script.run.withSuccessHandler(selepasUbahKat)
+            .withFailureHandler(err => {
+              ralat($('kMesej'), new Error('Kategori disimpan, tetapi bajet gagal: ' + err.message));
+              muatKategori();
+            })
+            .setBudget(data.nama, bajet);
+        })
+        .withFailureHandler(err => ralat($('kMesej'), err))
+        .updateCategory(editKat, data);
+    });
+
+    $('kArkib').addEventListener('click', () => {
+      const aktifBaru = $('kArkib').dataset.aktif !== '1';
+      $('kMesej').style.color = '#6b7280'; $('kMesej').textContent = 'Menyimpan...';
+      google.script.run.withSuccessHandler(selepasUbahKat)
+        .withFailureHandler(err => ralat($('kMesej'), err))
+        .setCategoryActive(editKat, aktifBaru);
+    });
+
+    $('kPadam').addEventListener('click', () => {
+      if (!padamKatSedia) {
+        padamKatSedia = true;
+        $('kPadam').textContent = 'Tekan sekali lagi untuk sahkan padam';
+        return;
+      }
+      $('kMesej').style.color = '#6b7280'; $('kMesej').textContent = 'Memadam...';
+      google.script.run.withSuccessHandler(selepasUbahKat)
+        .withFailureHandler(err => { padamKatSedia = false; $('kPadam').textContent = 'Padam kategori'; ralat($('kMesej'), err); })
+        .deleteCategory(editKat);
+    });
+
+    // ---------- Item berulang ----------
+    function muatUlang() {
+      google.script.run.withSuccessHandler(list => { ulangCache = list || []; renderUlang(); })
+        .withFailureHandler(err => {
+          $('uSenarai').innerHTML = '<p style="color:#dc2626">Ralat: ' + esc(err.message) + '</p>';
+        })
+        .getRecurring();
+    }
+
+    function renderUlang() {
+      $('uSenarai').innerHTML = ulangCache.length ? ulangCache.map((u, i) => {
+        const masuk = u.jenis === 'pendapatan';
+        const k = (masuk ? sumberMap : kategoriMap)[u.kategori] || { ikon: '•' };
+        return '<div class="item klik' + (u.aktif ? '' : ' arkib') + '" onclick="bukaUlang(' + i + ')"><div>' +
+          esc(k.ikon) + ' ' + esc(u.kategori) +
+          '<small>Setiap hari ' + esc(u.hari) + ' · ' + (u.aktif ? 'seterusnya ' + esc(u.seterusnya) : 'dijeda') +
+          (u.nota ? ' · ' + esc(u.nota) : '') + '</small></div>' +
+          '<div class="amt' + (masuk ? ' masuk' : '') + '">' + (masuk ? '+ ' : '') + rm(u.jumlah) + '</div></div>';
+      }).join('') : '<p style="color:#6b7280">Belum ada item berulang.</p>';
+    }
+
+    function isiUlang(preKat, preKaedah) {
+      const j = $('uJenis').value;
+      const p = pilihanJenis(j, preKat);
+      if (!p.length) p.push({ value: '', label: '(tiada pilihan)' });
+      isiPilihan($('uKat'), p);
+      isiPilihan($('uKaedah'), jikaTiada(lamanKaedah(j), preKaedah));
+      $('luKat').textContent = j === 'belanja' ? 'Kategori' : 'Sumber pendapatan';
+      $('luKaedah').textContent = j === 'belanja' ? 'Kaedah bayaran' : 'Diterima melalui';
+      if (preKat) $('uKat').value = preKat;
+      if (preKaedah) $('uKaedah').value = preKaedah;
+    }
+
+    function bukaUlang(i) {
+      const u = i >= 0 ? ulangCache[i] : null;
+      editU = u ? u.id : null; padamUSedia = false;
+      $('uTajuk').textContent = u ? 'Edit item berulang' : 'Item berulang baru';
+      $('uJenis').value = u ? u.jenis : jenis;
+      isiUlang(u ? u.kategori : '', u ? u.kaedah : '');
+      $('uJumlah').value = u ? u.jumlah : '';
+      $('uHari').value = u ? u.hari : new Date().getDate();
+      $('uNota').value = u ? (u.nota || '') : '';
+      $('uJeda').style.display = u ? 'block' : 'none';
+      $('uPadam').style.display = u ? 'block' : 'none';
+      if (u) {
+        $('uJeda').textContent = u.aktif ? 'Jeda (berhenti sementara)' : 'Aktifkan semula';
+        $('uJeda').dataset.aktif = u.aktif ? '1' : '0';
+      }
+      $('uPadam').textContent = 'Padam item berulang';
+      $('uMesej').textContent = '';
+      $('modalUlang').style.display = 'flex';
+    }
+    function tutupModalUlang() { $('modalUlang').style.display = 'none'; editU = null; }
+    function selepasUlang() { tutupModalUlang(); muatUlang(); muatSenarai(); muatRekod(); }
+
+    $('uTambah').addEventListener('click', () => bukaUlang(-1));
+
+    $('uSimpan').addEventListener('click', () => {
+      const data = {
+        jenis: $('uJenis').value, kategori: $('uKat').value, jumlah: $('uJumlah').value,
+        hari: $('uHari').value, kaedah: $('uKaedah').value, nota: $('uNota').value
+      };
+      const hari = Number(data.hari);
+      if (!data.kategori || !(Number(data.jumlah) > 0) || !(hari >= 1 && hari <= 31)) {
+        ralat($('uMesej'), new Error('Sila isi kategori/sumber, jumlah dan hari (1-31) yang sah.'));
+        return;
+      }
+      $('uMesej').style.color = '#6b7280'; $('uMesej').textContent = 'Menyimpan...';
+      const api = google.script.run.withSuccessHandler(selepasUlang).withFailureHandler(err => ralat($('uMesej'), err));
+      if (editU) api.updateRecurring(editU, data); else api.addRecurring(data);
+    });
+
+    $('uJeda').addEventListener('click', () => {
+      const aktifBaru = $('uJeda').dataset.aktif !== '1';
+      $('uMesej').style.color = '#6b7280'; $('uMesej').textContent = 'Menyimpan...';
+      google.script.run.withSuccessHandler(selepasUlang)
+        .withFailureHandler(err => ralat($('uMesej'), err))
+        .setRecurringActive(editU, aktifBaru);
+    });
+
+    $('uPadam').addEventListener('click', () => {
+      if (!padamUSedia) {
+        padamUSedia = true;
+        $('uPadam').textContent = 'Tekan sekali lagi untuk sahkan padam';
+        return;
+      }
+      $('uMesej').style.color = '#6b7280'; $('uMesej').textContent = 'Memadam...';
+      google.script.run.withSuccessHandler(selepasUlang)
+        .withFailureHandler(err => ralat($('uMesej'), err))
+        .deleteRecurring(editU);
+    });
+
+    // Jana rekod berulang yang sudah tiba, kemudian muat senarai
+    function jalankanUlang() {
+      google.script.run.withSuccessHandler(n => {
+        if (n > 0) { tunjukBanner('🔁 ' + n + ' rekod berulang dijana'); muatSenarai(); }
+        muatUlang();
+      }).withFailureHandler(() => muatUlang()).runRecurring();
+    }
+
+    // ---------- Senarai rekod (dipakai Tambah & Rekod) ----------
+    function barisRekod(r, idx, j) {
+      const peta = j === 'belanja' ? kategoriMap : sumberMap;
+      const k = peta[r.kategori] || { ikon: '•' };
+      const klik = idx === undefined ? '' : ' klik" onclick="bukaRekod(' + idx + ')';
+      const jumlah = j === 'belanja' ? rm(r.jumlah) : '<span class="masuk">+ ' + rm(r.jumlah) + '</span>';
+      return '<div class="item' + klik + '"><div>' + esc(k.ikon) + ' ' + esc(r.kategori) +
+             '<small>' + esc(r.tarikh) + (r.nota ? ' · ' + esc(r.nota) : '') + '</small></div>' +
+             '<div class="amt">' + jumlah + '</div></div>';
+    }
+
+    function muatSenarai() {
+      const j = jenis;
+      google.script.run.withSuccessHandler(rows => {
+        if (j !== jenis) return; // pengguna dah tukar suis
+        $('senarai').innerHTML = rows.length
+          ? rows.map(r => barisRekod(r, undefined, j)).join('')
+          : '<p style="color:#6b7280">Belum ada rekod.</p>';
+      })[API[j].terkini](10);
+    }
+
+    // ---------- Tambah ----------
+    $('simpan').addEventListener('click', () => {
+      const j = jenis, btn = $('simpan'), mesej = $('mesej');
+      const data = {
+        tarikh: $('tarikh').value, kategori: $('kategori').value,
+        jumlah: $('jumlah').value, kaedah: $('kaedah').value, nota: $('nota').value
+      };
+      if (!data.tarikh || !data.kategori || !(Number(data.jumlah) > 0)) {
+        ralat(mesej, new Error('Sila isi tarikh, ' + (j === 'belanja' ? 'kategori' : 'sumber') + ' dan jumlah yang sah.'));
+        return;
+      }
+      btn.disabled = true; mesej.style.color = '#6b7280'; mesej.textContent = 'Menyimpan...';
+      google.script.run
+        .withSuccessHandler(() => {
+          btn.disabled = false;
+          mesej.style.color = '#059669';
+          mesej.textContent = (j === 'belanja' ? 'Belanja' : 'Pendapatan') + ' berjaya disimpan ✓';
+          $('jumlah').value = ''; $('nota').value = '';
+          muatSenarai();
+        })
+        .withFailureHandler(err => { btn.disabled = false; ralat(mesej, err); })
+        [API[j].tambah](data);
+    });
+
+    // ---------- Rekod: tempoh, carian & penapis ----------
+    function tukarMod() {
+      const m = $('rMod').value;
+      $('rBlnTh').style.display = (m === 'bulan' || m === 'tahun') ? 'grid' : 'none';
+      $('rBulan').style.display = m === 'bulan' ? '' : 'none';
+      $('rBlnTh').style.gridTemplateColumns = m === 'bulan' ? '1fr 1fr' : '1fr';
+      $('rJulatBox').style.display = m === 'julat' ? 'grid' : 'none';
+      muatRekod();
+    }
+
+    // Kira tarikh mula/akhir ikut pilihan tempoh
+    function julatRekod() {
+      const m = $('rMod').value;
+      const pad = n => String(n).padStart(2, '0');
+      if (m === 'bulan' || m === 'tahun') {
+        const y = Number($('rTahun').value);
+        if (!(y > 1900)) return { ralat: 'Tahun tidak sah.' };
+        if (m === 'tahun') return { from: y + '-01-01', to: y + '-12-31', label: String(y) };
+        const b = Number($('rBulan').value);
+        const hari = new Date(y, b, 0).getDate();
+        return { from: y + '-' + pad(b) + '-01', to: y + '-' + pad(b) + '-' + pad(hari), label: BULAN[b - 1] + ' ' + y };
+      }
+      if (m === 'semua') return { from: '', to: '', label: 'semua tempoh' };
+      const dari = $('rDari').value, hingga = $('rHingga').value;
+      if (dari && hingga && dari > hingga) return { ralat: 'Tarikh "Dari" selepas tarikh "Hingga".' };
+      return { from: dari, to: hingga, label: (dari || 'awal') + ' hingga ' + (hingga || 'kini') };
+    }
+
+    function muatRekod() {
+      const j = jenis, jul = julatRekod();
+      if (jul.ralat) {
+        $('rSenarai').innerHTML = '<p style="color:#dc2626">' + esc(jul.ralat) + '</p>';
+        return;
+      }
+      $('rSenarai').innerHTML = '<p style="color:#6b7280">Memuatkan...</p>';
+      google.script.run.withSuccessHandler(rows => {
+        if (j !== jenis) return;
+        rekodCache = rows; rekodJenis = j; rekodLabel = jul.label; rekodHad = HAD_PAPAR;
+        binaPenapisKat();
+        terapTapis();
+      }).withFailureHandler(err => {
+        $('rSenarai').innerHTML = '<p style="color:#dc2626">Ralat: ' + esc(err.message) + '</p>';
+      })[API[j].julat](jul.from, jul.to);
+    }
+
+    // Dropdown kategori: hanya yang wujud dalam tempoh ini
+    function binaPenapisKat() {
+      const j = rekodJenis;
+      const peta = j === 'belanja' ? kategoriMap : sumberMap;
+      const unik = [...new Set(rekodCache.map(r => r.kategori))]
+        .sort((a, b) => String(a).localeCompare(String(b)));
+      const lama = $('rKat').value;
+      const pilihan = [{ value: '', label: j === 'belanja' ? 'Semua kategori' : 'Semua sumber' }]
+        .concat(unik.map(n => ({ value: n, label: ((peta[n] || {}).ikon || '•') + ' ' + n })));
+      isiPilihan($('rKat'), pilihan);
+      if (lama && unik.includes(lama)) $('rKat').value = lama;
+    }
+
+    // Tapis dan susun dalam pelayar (serta-merta)
+    function terapTapis() {
+      const j = rekodJenis;
+      const q = $('rCari').value.trim().toLowerCase();
+      const kat = $('rKat').value;
+      const susun = $('rSusun').value;
+
+      let rows = rekodCache.filter(r =>
+        (!kat || r.kategori === kat) &&
+        (!q || [r.kategori, r.nota, r.kaedah, r.tarikh, r.jumlah].join(' ').toLowerCase().includes(q))
+      );
+      if (susun === 'lama') rows = rows.slice().reverse();
+      else if (susun === 'tinggi') rows = rows.slice().sort((a, b) => Number(b.jumlah) - Number(a.jumlah));
+      else if (susun === 'rendah') rows = rows.slice().sort((a, b) => Number(a.jumlah) - Number(b.jumlah));
+      rekodTapis = rows;
+
+      const jumlah = rows.reduce((s, r) => s + Number(r.jumlah || 0), 0);
+      const bilangan = rows.length === rekodCache.length ? rows.length : rows.length + ' / ' + rekodCache.length;
+      $('rTajuk').textContent = (j === 'belanja' ? 'Belanja ' : 'Pendapatan ') + rekodLabel + ' (' + bilangan + ')';
+      $('rJumlah').textContent = rm(jumlah);
+      $('rJumlah').className = 'amt' + (j === 'pendapatan' ? ' masuk' : '');
+
+      if (!rekodCache.length) {
+        $('rSenarai').innerHTML = '<p style="color:#6b7280">Tiada rekod dalam tempoh ini.</p>';
+        return;
+      }
+      if (!rows.length) {
+        $('rSenarai').innerHTML = '<p style="color:#6b7280">Tiada rekod sepadan dengan carian.</p>';
+        return;
+      }
+      let html = rows.slice(0, rekodHad).map((r, i) => barisRekod(r, i, j)).join('');
+      if (rows.length > rekodHad) {
+        html += '<button class="sekunder" onclick="rekodLagi()">Tunjuk lagi (' + (rows.length - rekodHad) + ' baki)</button>';
+      }
+      $('rSenarai').innerHTML = html;
+    }
+
+    function rekodLagi() { rekodHad += HAD_PAPAR; terapTapis(); }
+
+    // ---------- Rekod: edit / padam ----------
+    function bukaRekod(i) {
+      const r = rekodTapis[i], j = rekodJenis;
+      editId = r.id; editJ = j; padamSedia = false;
+      $('eTajuk').textContent = j === 'belanja' ? 'Edit belanja' : 'Edit pendapatan';
+      $('lEKat').textContent = j === 'belanja' ? 'Kategori' : 'Sumber pendapatan';
+      $('lEKaedah').textContent = j === 'belanja' ? 'Kaedah bayaran' : 'Diterima melalui';
+      isiPilihan($('eKategori'), pilihanJenis(j, r.kategori));
+      isiPilihan($('eKaedah'), jikaTiada(lamanKaedah(j), r.kaedah));
+      $('eTarikh').value = r.tarikh;
+      $('eKategori').value = r.kategori;
+      $('eJumlah').value = r.jumlah;
+      $('eKaedah').value = r.kaedah;
+      $('eNota').value = r.nota || '';
+      $('ePadam').textContent = 'Padam';
+      $('eMesej').textContent = '';
+      $('modal').style.display = 'flex';
+    }
+    function tutupModal() { $('modal').style.display = 'none'; editId = null; }
+    function selepasUbah() { tutupModal(); muatRekod(); muatSenarai(); }
+
+    $('eSimpan').addEventListener('click', () => {
+      const data = {
+        tarikh: $('eTarikh').value, kategori: $('eKategori').value,
+        jumlah: $('eJumlah').value, kaedah: $('eKaedah').value, nota: $('eNota').value
+      };
+      if (!data.tarikh || !data.kategori || !(Number(data.jumlah) > 0)) {
+        ralat($('eMesej'), new Error('Sila isi tarikh, kategori/sumber dan jumlah yang sah.'));
+        return;
+      }
+      $('eMesej').style.color = '#6b7280'; $('eMesej').textContent = 'Menyimpan...';
+      google.script.run.withSuccessHandler(selepasUbah)
+        .withFailureHandler(err => ralat($('eMesej'), err))
+        [API[editJ].kemas](editId, data);
+    });
+
+    $('ePadam').addEventListener('click', () => {
+      if (!padamSedia) {
+        padamSedia = true;
+        $('ePadam').textContent = 'Tekan sekali lagi untuk sahkan padam';
+        return;
+      }
+      $('eMesej').style.color = '#6b7280'; $('eMesej').textContent = 'Memadam...';
+      google.script.run.withSuccessHandler(selepasUbah)
+        .withFailureHandler(err => ralat($('eMesej'), err))
+        [API[editJ].padam](editId);
+    });
+
+    // ---------- Dashboard ----------
+    function barBajet(label, guna, had) {
+      const pct = had > 0 ? (guna / had) * 100 : 0;
+      const warna = pct > 100 ? '#dc2626' : pct >= 80 ? '#f59e0b' : '#10b981';
+      const status = pct > 100
+        ? 'Lebih ' + rm(bulat2(guna - had))
+        : 'Baki ' + rm(bulat2(had - guna)) + ' (' + Math.round(pct) + '%)';
+      return '<div class="bj' + (label === 'Jumlah bajet' ? ' jumlah' : '') + '">' +
+        '<div class="bj-top"><span>' + esc(label) + '</span><span>' + rm(guna) + ' / ' + rm(had) + '</span></div>' +
+        '<div class="bar"><i style="width:' + Math.min(100, pct) + '%;background:' + warna + '"></i></div>' +
+        '<small style="color:' + (pct > 100 ? '#dc2626' : '#6b7280') + '">' + status + '</small></div>';
+    }
+
+    function renderBajet(d, bulan, tahun) {
+      $('bjTajuk').textContent = 'Bajet ' + BULAN[bulan - 1] + ' ' + tahun;
+      const senarai = semuaKat.filter(k => k.aktif && bajetMap[k.nama] > 0);
+      if (!senarai.length) {
+        $('bjIsi').innerHTML = '<p class="nota">Belum ada bajet. Buka tab Tetapan, ketik satu kategori dan isi "Bajet bulanan".</p>';
+        return;
+      }
+      let jumlahHad = 0, jumlahGuna = 0;
+      const baris = senarai.map(k => {
+        const had = bajetMap[k.nama];
+        const guna = bulat2(d.byCategory[k.nama] || 0);
+        jumlahHad += had; jumlahGuna += guna;
+        return barBajet(k.ikon + ' ' + k.nama, guna, had);
+      }).join('');
+
+      let html = barBajet('Jumlah bajet', bulat2(jumlahGuna), bulat2(jumlahHad)) + baris;
+      const luar = bulat2(d.month - jumlahGuna);
+      if (luar > 0.005) html += '<p class="nota">Belanja di luar bajet (tiada bajet atau kategori diarkib): ' + rm(luar) + '</p>';
+      if (d.incMonth > 0 && jumlahHad > d.incMonth) {
+        html += '<p class="nota" style="color:#b45309">Jumlah semua bajet (' + rm(jumlahHad) +
+                ') melebihi pendapatan bulan ini (' + rm(d.incMonth) + ').</p>';
+      }
+      $('bjIsi').innerHTML = html;
+    }
+
+    function muatDashboard() {
+      const tahun = Number($('dTahun').value), bulan = Number($('dBulan').value);
+      google.script.run.withSuccessHandler(d => {
+        $('sHari').textContent = rm(d.today);
+        $('sBulan').textContent = rm(d.month);
+        $('sTahun').textContent = rm(d.year);
+
+        const bakiBulan = d.incMonth - d.month, bakiTahun = d.incYear - d.year;
+        $('iBulan').textContent = rm(d.incMonth);
+        $('bBulan').textContent = rmBertanda(bakiBulan);
+        $('bTahun').textContent = rmBertanda(bakiTahun);
+        $('bBulan').style.color = bakiBulan < 0 ? '#dc2626' : '#059669';
+        $('bTahun').style.color = bakiTahun < 0 ? '#dc2626' : '#059669';
+
+        const nama = Object.keys(d.byCategory);
+        const warna = nama.map(n => (kategoriMap[n] || {}).warna || '#9ca3af');
+        if (chartKat) chartKat.destroy();
+        chartKat = new Chart($('cKat'), {
+          type: 'doughnut',
+          data: { labels: nama, datasets: [{ data: nama.map(n => d.byCategory[n]), backgroundColor: warna }] },
+          options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        if (chartBulan) chartBulan.destroy();
+        chartBulan = new Chart($('cBulan'), {
+          type: 'bar',
+          data: {
+            labels: BULAN,
+            datasets: [
+              { label: 'Pendapatan', data: d.incMonthly, backgroundColor: '#10b981', borderRadius: 6 },
+              { label: 'Belanja', data: d.monthly, backgroundColor: '#4f46e5', borderRadius: 6 }
+            ]
+          },
+          options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        renderBajet(d, bulan, tahun);
+      }).withFailureHandler(err => alert('Ralat dashboard: ' + err.message))
+        .getDashboard(tahun, bulan);
+    }
+
+    // ---------- Mula ----------
+    function mula() {
+      const now = new Date();
+      $('tarikh').value = hariIni();
+
+      const bulan = BULAN.map((b, i) => ({ value: i + 1, label: b }));
+      isiPilihan($('rBulan'), bulan);
+      isiPilihan($('dBulan'), bulan);
+      $('rBulan').value = $('dBulan').value = now.getMonth() + 1;
+      $('rTahun').value = $('dTahun').value = now.getFullYear();
+
+      terapJenis();
+      muatKategori(() => muatSumber(() => { muatSenarai(); jalankanUlang(); }));
+    }
+
+    if (jbConfig()) mula(); else jbSetup('');
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    }
+  </script>
+</body>
+</html>
